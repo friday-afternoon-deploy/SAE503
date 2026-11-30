@@ -1,0 +1,13 @@
+# Mission 3 - Droits par compte MQTT (un compte absent de ce fichier n a acces a rien)
+
+# Script de gestion : pilote toutes les prises et lira les bilans des autres maisons
+user gestion
+topic readwrite #
+
+# Node-RED : supervision, pilotage manuel, passerelles eMylo et LoRa
+user nodered
+topic readwrite #
+
+# ESP8266 de la maison 1 : uniquement ses propres topics (set, etat, conso, dispo)
+user esp1
+topic readwrite maison1/esp1/#
