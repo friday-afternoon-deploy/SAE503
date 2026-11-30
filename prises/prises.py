@@ -24,6 +24,8 @@ MQTT = {
     "port": int(os.getenv("MQTT_PORT", "1883")),
     "auth": {"username": os.getenv("MQTT_USER"), "password": os.getenv("MQTT_PASSWORD")},
 }
+if os.getenv("MQTT_CA"):  # MQTTS : chemin du certificat CA, défini dans .env
+    MQTT["tls"] = {"ca_certs": os.getenv("MQTT_CA")}
 
 # Correspondance identifiant -> matériel. Adresses IP à compléter.
 PRISES = {
