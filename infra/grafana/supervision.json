@@ -3,10 +3,21 @@
   "kind": "Dashboard",
   "metadata": {
     "name": "adnklzg",
-    "generation": 6,
-    "creationTimestamp": "2026-11-26T14:40:00Z",
-    "labels": {},
-    "annotations": {}
+    "namespace": "default",
+    "uid": "4151abbd-1c80-4592-a8b8-458b6fd236a7",
+    "resourceVersion": "1796051898664006",
+    "generation": 9,
+    "creationTimestamp": "2026-11-27T14:16:43Z",
+    "labels": {
+      "grafana.app/deprecatedInternalID": "620286057144320"
+    },
+    "annotations": {
+      "grafana.app/createdBy": "user:dg5kji2sr0agwa",
+      "grafana.app/folder": "",
+      "grafana.app/saved-from-ui": "Grafana v13.0.2 (3fcdbc5a)",
+      "grafana.app/updatedBy": "user:dg5kji2sr0agwa",
+      "grafana.app/updatedTimestamp": "2026-11-30T15:18:18Z"
+    }
   },
   "spec": {
     "annotations": [
@@ -17,10 +28,7 @@
             "kind": "DataQuery",
             "group": "grafana",
             "version": "v0",
-            "spec": {},
-            "labels": {
-              "grafana.app/export-label": "grafana-1"
-            }
+            "spec": {}
           },
           "enable": true,
           "hide": true,
@@ -51,12 +59,15 @@
                       "kind": "DataQuery",
                       "group": "mysql",
                       "version": "v0",
+                      "datasource": {
+                        "name": "eg5kkd3bulmo0e"
+                      },
                       "spec": {
                         "dataset": "sae503",
                         "editorMode": "code",
                         "format": "table",
                         "rawQuery": true,
-                        "rawSql": "SELECT m.horodatage AS time,\n  MAX(CASE WHEN m.type_mesure = 'production'   THEN m.valeur END) AS Production,\n  MAX(CASE WHEN m.type_mesure = 'consommation' THEN m.valeur END) AS Consommation,\n  MAX(CASE WHEN m.type_mesure = 'surplus'      THEN m.valeur END) AS Surplus\nFROM mesure m JOIN objet o ON o.id_objet = m.id_objet\nWHERE o.identifiant = 'onduleur1' AND $__timeFilter(m.horodatage)\nGROUP BY m.horodatage\nORDER BY m.horodatage",
+                        "rawSql": "SELECT m.horodatage AS time,\n  MAX(CASE WHEN m.type_mesure = 'production'   THEN m.valeur END) AS Production,\n  MAX(CASE WHEN m.type_mesure = 'consommation' THEN m.valeur END) AS Consommation,\n  MAX(CASE WHEN m.type_mesure = 'surplus'      THEN m.valeur END) AS Surplus\nFROM mesure m JOIN objet o ON o.id_objet = m.id_objet\nWHERE o.type = 'onduleur' AND o.id_maison = $maison AND $__timeFilter(m.horodatage)\nGROUP BY m.horodatage\nORDER BY m.horodatage",
                         "sql": {
                           "columns": [
                             {
@@ -74,9 +85,6 @@
                           ],
                           "limit": 50
                         }
-                      },
-                      "labels": {
-                        "grafana.app/export-label": "mysql-1"
                       }
                     },
                     "refId": "A",
@@ -202,6 +210,9 @@
                       "kind": "DataQuery",
                       "group": "mysql",
                       "version": "v0",
+                      "datasource": {
+                        "name": "eg5kkd3bulmo0e"
+                      },
                       "spec": {
                         "dataset": "sae503",
                         "editorMode": "code",
@@ -225,9 +236,6 @@
                           ],
                           "limit": 50
                         }
-                      },
-                      "labels": {
-                        "grafana.app/export-label": "mysql-1"
                       }
                     },
                     "refId": "A",
@@ -282,6 +290,142 @@
             }
           }
         }
+      },
+      "panel-3": {
+        "kind": "Panel",
+        "spec": {
+          "id": 3,
+          "title": "Surplus par maison",
+          "description": "",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "mysql",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "eg5kkd3bulmo0e"
+                      },
+                      "spec": {
+                        "dataset": "sae503",
+                        "editorMode": "code",
+                        "format": "time_series",
+                        "rawQuery": true,
+                        "rawSql": "SELECT m.horodatage AS time, ma.nom AS metric, m.valeur AS value\nFROM mesure m\nJOIN objet o ON o.id_objet = m.id_objet\nJOIN maison ma ON ma.id_maison = o.id_maison\nWHERE m.type_mesure = 'surplus' AND ma.actif = 1 AND $__timeFilter(m.horodatage)\nORDER BY time",
+                        "sql": {
+                          "columns": [
+                            {
+                              "parameters": [],
+                              "type": "function"
+                            }
+                          ],
+                          "groupBy": [
+                            {
+                              "property": {
+                                "type": "string"
+                              },
+                              "type": "groupBy"
+                            }
+                          ],
+                          "limit": 50
+                        }
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.0.2",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "single",
+                  "sort": "none"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "auto",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
       }
     },
     "layout": {
@@ -313,6 +457,19 @@
                 "name": "panel-2"
               }
             }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "x": 0,
+              "y": 8,
+              "width": 12,
+              "height": 8,
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-3"
+              }
+            }
           }
         ]
       }
@@ -342,7 +499,68 @@
       "fiscalYearStartMonth": 0
     },
     "title": "SAE 503 - Supervision",
-    "variables": [],
+    "variables": [
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "maison",
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "label": "Maison",
+          "hide": "dontHide",
+          "refresh": "onDashboardLoad",
+          "skipUrlSync": false,
+          "query": {
+            "kind": "DataQuery",
+            "group": "mysql",
+            "version": "v0",
+            "datasource": {
+              "name": "eg5kkd3bulmo0e"
+            },
+            "spec": {
+              "dataset": "sae503",
+              "editorMode": "code",
+              "format": "table",
+              "meta": {
+                "textField": "__text",
+                "valueField": "__value"
+              },
+              "query": "SELECT id_maison AS __value, nom AS __text FROM maison WHERE actif = 1",
+              "rawQuery": true,
+              "rawSql": "SELECT id_maison AS __value, nom AS __text FROM maison WHERE actif = 1",
+              "refId": "SQLVariableQueryEditor-VariableQuery",
+              "sql": {
+                "columns": [
+                  {
+                    "parameters": [],
+                    "type": "function"
+                  }
+                ],
+                "groupBy": [
+                  {
+                    "property": {
+                      "type": "string"
+                    },
+                    "type": "groupBy"
+                  }
+                ],
+                "limit": 50
+              }
+            }
+          },
+          "regex": "",
+          "regexApplyTo": "value",
+          "sort": "disabled",
+          "definition": "SELECT id_maison AS __value, nom AS __text FROM maison WHERE actif = 1",
+          "options": [],
+          "multi": false,
+          "includeAll": false,
+          "allowCustomValue": true
+        }
+      }
+    ],
     "preferences": {
       "layout": {
         "kind": "GridLayout",

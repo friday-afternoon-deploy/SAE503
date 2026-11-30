@@ -7,6 +7,27 @@
         "info": ""
     },
     {
+        "id": "tb0008aa0503",
+        "type": "tab",
+        "label": "Supervision des objets",
+        "disabled": false,
+        "info": "Écoute tous les topics maison1/<objet>/etat, conso et dispo, tient à jour un tableau de l'état des objets (page /dashboard/supervision) et affiche une alerte quand un objet passe hors ligne."
+    },
+    {
+        "id": "tb0015aa0503",
+        "type": "tab",
+        "label": "Pilotage manuel",
+        "disabled": false,
+        "info": "Interrupteurs de test (page /dashboard/pilotage). Attention : en fonctionnement normal, le script de gestion (mission 1) reprend la main à chaque cycle."
+    },
+    {
+        "id": "tb0040aa0503",
+        "type": "tab",
+        "label": "Passerelle eMylo",
+        "disabled": false,
+        "info": "Passerelle entre MQTT et la prise eMylo (Tuya). En attendant la prise réelle, un simulateur répond aux ordres avec la même interface MQTT."
+    },
+    {
         "id": "8126eee6c139a7ea",
         "type": "tls-config",
         "name": "",
@@ -59,6 +80,159 @@
         "sessionExpiry": ""
     },
     {
+        "id": "ui0001aa0503",
+        "type": "ui-base",
+        "name": "freeSun",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "th0002aa0503",
+        "type": "ui-theme",
+        "name": "freeSun",
+        "colors": {
+            "surface": "#2f5d50",
+            "primary": "#2f5d50",
+            "bgPage": "#f4f5f2",
+            "groupBg": "#ffffff",
+            "groupOutline": "#d9d9e0"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "pg0003aa0503",
+        "type": "ui-page",
+        "name": "Supervision",
+        "ui": "ui0001aa0503",
+        "path": "/supervision",
+        "icon": "monitor-dashboard",
+        "layout": "grid",
+        "theme": "th0002aa0503",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "pg0004aa0503",
+        "type": "ui-page",
+        "name": "Pilotage manuel",
+        "ui": "ui0001aa0503",
+        "path": "/pilotage",
+        "icon": "toggle-switch",
+        "layout": "grid",
+        "theme": "th0002aa0503",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "order": 2,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "gr0005aa0503",
+        "type": "ui-group",
+        "name": "État des objets connectés",
+        "page": "pg0003aa0503",
+        "width": "12",
+        "height": "1",
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "gr0006aa0503",
+        "type": "ui-group",
+        "name": "Prises MQTT",
+        "page": "pg0004aa0503",
+        "width": "6",
+        "height": "1",
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "gr0007aa0503",
+        "type": "ui-group",
+        "name": "Shelly Pro 4PM (HTTP local)",
+        "page": "pg0004aa0503",
+        "width": "6",
+        "height": "1",
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
         "id": "942f96b027a2c294",
         "type": "comment",
         "z": "429cc507d9f96ab9",
@@ -104,5 +278,769 @@
         "x": 280,
         "y": 240,
         "wires": []
+    },
+    {
+        "id": "co0009aa0503",
+        "type": "comment",
+        "z": "tb0008aa0503",
+        "name": "Supervision : état, consommation et disponibilité de chaque objet",
+        "info": "Source : topics MQTT retenus publiés par l'ESP8266, la passerelle eMylo et le relevé Shelly. Le tableau est visible sur http://192.168.50.136:1880/dashboard",
+        "x": 200,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "tbl0010aa0503",
+        "type": "ui-table",
+        "z": "tb0008aa0503",
+        "group": "gr0005aa0503",
+        "name": "Tableau des objets",
+        "label": "",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "maxrows": 0,
+        "passthru": false,
+        "autocols": true,
+        "showSearch": false,
+        "deselect": true,
+        "selectionType": "none",
+        "columns": [],
+        "mobileBreakpoint": "sm",
+        "mobileBreakpointType": "defaults",
+        "action": "replace",
+        "className": "",
+        "x": 720,
+        "y": 100,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "nt0011aa0503",
+        "type": "ui-notification",
+        "z": "tb0008aa0503",
+        "ui": "ui0001aa0503",
+        "position": "top right",
+        "colorDefault": false,
+        "color": "#c62828",
+        "displayTime": "8",
+        "showCountdown": true,
+        "outputs": 1,
+        "allowDismiss": true,
+        "dismissText": "Fermer",
+        "allowConfirm": false,
+        "confirmText": "Confirmer",
+        "raw": false,
+        "className": "",
+        "name": "Alerte objet hors ligne",
+        "x": 740,
+        "y": 160,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "db0012aa0503",
+        "type": "debug",
+        "z": "tb0008aa0503",
+        "name": "Journal des alertes",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 710,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "fn0013aa0503",
+        "type": "function",
+        "z": "tb0008aa0503",
+        "name": "Mémoriser l'état des objets",
+        "func": "// Topic attendu : maison1/<objet>/<champ>, champ = etat, conso ou dispo\nconst parties = msg.topic.split('/');\nif (parties.length !== 3) return null;\nconst [maison, id, champ] = parties;\nif (!['etat', 'conso', 'dispo'].includes(champ)) return null;   // on ignore les ordres \"set\"\n\nconst objets = flow.get('objets') || {};\nconst o = objets[id] || { 'Objet': id, 'Disponibilité': '?', 'État': '?', 'Conso (W)': '?', 'Mise à jour': '' };\nconst dispoAvant = o['Disponibilité'];\nconst valeur = String(msg.payload).trim();\n\nif (champ === 'etat')  o['État'] = valeur;\nif (champ === 'conso') o['Conso (W)'] = Number(valeur);\nif (champ === 'dispo') o['Disponibilité'] = (valeur === 'online') ? 'en ligne' : 'hors ligne';\no['Mise à jour'] = new Date().toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris' });\n\nobjets[id] = o;\nflow.set('objets', objets);\n\nconst tableau = { payload: Object.values(objets).sort((a, b) => a['Objet'].localeCompare(b['Objet'])) };\n\n// Alerte uniquement au changement d'état de disponibilité\nlet alerte = null;\nif (champ === 'dispo' && valeur !== 'online' && dispoAvant === 'en ligne') {\n    alerte = { payload: `${maison} : l'objet ${id} est hors ligne` };\n}\nif (champ === 'dispo' && valeur === 'online' && dispoAvant === 'hors ligne') {\n    alerte = { payload: `${maison} : l'objet ${id} est de nouveau en ligne` };\n}\nnode.status({ fill: 'green', shape: 'dot', text: `${Object.keys(objets).length} objet(s) suivi(s)` });\nreturn [tableau, alerte];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 430,
+        "y": 140,
+        "wires": [
+            [
+                "tbl0010aa0503"
+            ],
+            [
+                "nt0011aa0503",
+                "db0012aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "mi0014aa0503",
+        "type": "mqtt in",
+        "z": "tb0008aa0503",
+        "name": "Tous les objets de maison1",
+        "topic": "maison1/+/+",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "df37ed3c2a7d362f",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 160,
+        "y": 140,
+        "wires": [
+            [
+                "fn0013aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "co0016aa0503",
+        "type": "comment",
+        "z": "tb0015aa0503",
+        "name": "Pilotage manuel des prises (tests et démonstration)",
+        "info": "Les prises MQTT reçoivent ON/OFF sur maison1/<objet>/set. L'interrupteur suit l'état réel publié sur maison1/<objet>/etat. La Meross est pilotée en Python par prises.py (mission 2), elle n'apparaît donc pas ici.",
+        "x": 220,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "mo0017aa0503",
+        "type": "mqtt out",
+        "z": "tb0015aa0503",
+        "name": "Ordre esp1",
+        "topic": "maison1/esp1/set",
+        "qos": "1",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "df37ed3c2a7d362f",
+        "x": 640,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "sw0018aa0503",
+        "type": "ui-switch",
+        "z": "tb0015aa0503",
+        "name": "ESP8266 - Chauffe-eau (esp1)",
+        "label": "ESP8266 - Chauffe-eau (esp1)",
+        "group": "gr0006aa0503",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "decouple": false,
+        "topic": "topic",
+        "topicType": "msg",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": "ON",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "OFF",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "x": 400,
+        "y": 100,
+        "wires": [
+            [
+                "mo0017aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "mi0019aa0503",
+        "type": "mqtt in",
+        "z": "tb0015aa0503",
+        "name": "État esp1",
+        "topic": "maison1/esp1/etat",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "df37ed3c2a7d362f",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 100,
+        "wires": [
+            [
+                "sw0018aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "mo0020aa0503",
+        "type": "mqtt out",
+        "z": "tb0015aa0503",
+        "name": "Ordre emylo1",
+        "topic": "maison1/emylo1/set",
+        "qos": "1",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "df37ed3c2a7d362f",
+        "x": 640,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "sw0021aa0503",
+        "type": "ui-switch",
+        "z": "tb0015aa0503",
+        "name": "eMylo - Pompe de piscine (emylo1)",
+        "label": "eMylo - Pompe de piscine (emylo1)",
+        "group": "gr0006aa0503",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "decouple": false,
+        "topic": "topic",
+        "topicType": "msg",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": "ON",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "OFF",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "x": 400,
+        "y": 160,
+        "wires": [
+            [
+                "mo0020aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "mi0022aa0503",
+        "type": "mqtt in",
+        "z": "tb0015aa0503",
+        "name": "État emylo1",
+        "topic": "maison1/emylo1/etat",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "df37ed3c2a7d362f",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 160,
+        "wires": [
+            [
+                "sw0021aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "co0023aa0503",
+        "type": "comment",
+        "z": "tb0015aa0503",
+        "name": "Shelly Pro 4PM : commande HTTP locale (API Gen2 /rpc)",
+        "info": "Adresse de la Shelly : 192.168.50.11 (bail statique à créer sur la borne). Canal 0 = shelly1 (lave-linge), canal 1 = shelly2 (lave-vaisselle).",
+        "x": 200,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "hr0024aa0503",
+        "type": "http request",
+        "z": "tb0015aa0503",
+        "name": "Commande Shelly",
+        "method": "GET",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 830,
+        "y": 320,
+        "wires": [
+            [
+                "db0025aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "db0025aa0503",
+        "type": "debug",
+        "z": "tb0015aa0503",
+        "name": "Réponse Shelly",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1040,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "fn0026aa0503",
+        "type": "function",
+        "z": "tb0015aa0503",
+        "name": "URL shelly1",
+        "func": "// Construit l'URL de commande de la Shelly, canal 0\nmsg.url = 'http://192.168.50.11/rpc/Switch.Set?id=0&on=' + (msg.payload === 'ON' ? 'true' : 'false');\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 620,
+        "y": 290,
+        "wires": [
+            [
+                "hr0024aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "sw0027aa0503",
+        "type": "ui-switch",
+        "z": "tb0015aa0503",
+        "name": "Shelly canal 0 - Lave-linge (shelly1)",
+        "label": "Shelly canal 0 - Lave-linge (shelly1)",
+        "group": "gr0007aa0503",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "decouple": false,
+        "topic": "topic",
+        "topicType": "msg",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": "ON",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "OFF",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "x": 380,
+        "y": 290,
+        "wires": [
+            [
+                "fn0026aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "mi0028aa0503",
+        "type": "mqtt in",
+        "z": "tb0015aa0503",
+        "name": "État shelly1",
+        "topic": "maison1/shelly1/etat",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "df37ed3c2a7d362f",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 140,
+        "y": 290,
+        "wires": [
+            [
+                "sw0027aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "fn0029aa0503",
+        "type": "function",
+        "z": "tb0015aa0503",
+        "name": "URL shelly2",
+        "func": "// Construit l'URL de commande de la Shelly, canal 1\nmsg.url = 'http://192.168.50.11/rpc/Switch.Set?id=1&on=' + (msg.payload === 'ON' ? 'true' : 'false');\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 620,
+        "y": 350,
+        "wires": [
+            [
+                "hr0024aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "sw0030aa0503",
+        "type": "ui-switch",
+        "z": "tb0015aa0503",
+        "name": "Shelly canal 1 - Lave-vaisselle (shelly2)",
+        "label": "Shelly canal 1 - Lave-vaisselle (shelly2)",
+        "group": "gr0007aa0503",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "decouple": false,
+        "topic": "topic",
+        "topicType": "msg",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": "ON",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "OFF",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "x": 380,
+        "y": 350,
+        "wires": [
+            [
+                "fn0029aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "mi0031aa0503",
+        "type": "mqtt in",
+        "z": "tb0015aa0503",
+        "name": "État shelly2",
+        "topic": "maison1/shelly2/etat",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "df37ed3c2a7d362f",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 140,
+        "y": 350,
+        "wires": [
+            [
+                "sw0030aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "co0032aa0503",
+        "type": "comment",
+        "z": "tb0015aa0503",
+        "name": "Relevé de la Shelly toutes les 30 s, publié en MQTT pour la supervision",
+        "info": "",
+        "x": 200,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "mo0033aa0503",
+        "type": "mqtt out",
+        "z": "tb0015aa0503",
+        "name": "Publication état Shelly (retain)",
+        "topic": "",
+        "qos": "1",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "df37ed3c2a7d362f",
+        "x": 1040,
+        "y": 520,
+        "wires": []
+    },
+    {
+        "id": "fn0034aa0503",
+        "type": "function",
+        "z": "tb0015aa0503",
+        "name": "Vers topics MQTT",
+        "func": "// Réponse de Switch.GetStatus : { id, output, apower, ... }\nconst canal = msg.canal;\nconst ident = canal === 0 ? 'shelly1' : 'shelly2';\nconst r = msg.payload;\nif (typeof r !== 'object' || r === null || !('output' in r)) {\n    // Réponse inattendue (ce n'est pas la Shelly) : on la considère hors ligne\n    return [[{ topic: `maison1/${ident}/dispo`, payload: 'offline' }]];\n}\nreturn [[\n    { topic: `maison1/${ident}/etat`,  payload: r.output ? 'ON' : 'OFF' },\n    { topic: `maison1/${ident}/conso`, payload: String(Math.round(r.apower || 0)) },\n    { topic: `maison1/${ident}/dispo`, payload: 'online' }\n]];",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 830,
+        "y": 500,
+        "wires": [
+            [
+                "mo0033aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "hr0035aa0503",
+        "type": "http request",
+        "z": "tb0015aa0503",
+        "name": "Switch.GetStatus",
+        "method": "GET",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": true,
+        "headers": [],
+        "x": 620,
+        "y": 500,
+        "wires": [
+            [
+                "fn0034aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "fn0036aa0503",
+        "type": "function",
+        "z": "tb0015aa0503",
+        "name": "URL de relevé (2 canaux)",
+        "func": "// Un relevé par canal\nreturn [[0, 1].map(c => ({ canal: c, url: 'http://192.168.50.11/rpc/Switch.GetStatus?id=' + c }))];",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 500,
+        "wires": [
+            [
+                "hr0035aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "in0037aa0503",
+        "type": "inject",
+        "z": "tb0015aa0503",
+        "name": "Toutes les 30 s",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "30",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "5",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 170,
+        "y": 500,
+        "wires": [
+            [
+                "fn0036aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "fn0038aa0503",
+        "type": "function",
+        "z": "tb0015aa0503",
+        "name": "Shelly hors ligne",
+        "func": "// La Shelly ne répond pas : on la déclare hors ligne\nconst ident = msg.canal === 0 ? 'shelly1' : 'shelly2';\nreturn { topic: `maison1/${ident}/dispo`, payload: 'offline' };",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 830,
+        "y": 560,
+        "wires": [
+            [
+                "mo0033aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "ca0039aa0503",
+        "type": "catch",
+        "z": "tb0015aa0503",
+        "name": "Erreur de relevé",
+        "scope": [
+            "hr0035aa0503"
+        ],
+        "uncaught": false,
+        "x": 620,
+        "y": 560,
+        "wires": [
+            [
+                "fn0038aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "co0041aa0503",
+        "type": "comment",
+        "z": "tb0040aa0503",
+        "name": "Passerelle eMylo : maison1/emylo1/set -> prise -> etat, conso, dispo",
+        "info": "Le script de gestion (prises.py) envoie ON/OFF sur maison1/emylo1/set et lit maison1/emylo1/etat et /conso (retenus).\n\nÉTAPE SUIVANTE : quand la prise eMylo est appairée, remplacer le nœud « Simulation eMylo » par le nœud Tuya (node-red-contrib-tuya-smart-device) et adapter la conversion de sa réponse.",
+        "x": 260,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "mo0042aa0503",
+        "type": "mqtt out",
+        "z": "tb0040aa0503",
+        "name": "Publication eMylo (retain)",
+        "topic": "",
+        "qos": "1",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "df37ed3c2a7d362f",
+        "x": 760,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "fn0043aa0503",
+        "type": "function",
+        "z": "tb0040aa0503",
+        "name": "Simulation eMylo",
+        "func": "// SIMULATION de la prise eMylo (pompe de piscine, 800 W).\n// À remplacer par le nœud Tuya quand la vraie prise sera appairée.\nconst ordre = String(msg.payload).trim().toUpperCase();\nif (ordre !== 'ON' && ordre !== 'OFF') {\n    node.warn(`Ordre inconnu ignoré : ${msg.payload}`);\n    return null;\n}\nconst allume = ordre === 'ON';\nnode.status({ fill: allume ? 'green' : 'grey', shape: 'dot', text: allume ? 'ON (800 W)' : 'OFF' });\nreturn [[\n    { topic: 'maison1/emylo1/etat',  payload: allume ? 'ON' : 'OFF' },\n    { topic: 'maison1/emylo1/conso', payload: allume ? '800' : '0' }\n]];",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 140,
+        "wires": [
+            [
+                "mo0042aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "mi0044aa0503",
+        "type": "mqtt in",
+        "z": "tb0040aa0503",
+        "name": "Ordres eMylo",
+        "topic": "maison1/emylo1/set",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "df37ed3c2a7d362f",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 140,
+        "wires": [
+            [
+                "fn0043aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "fn0045aa0503",
+        "type": "function",
+        "z": "tb0040aa0503",
+        "name": "Annonce au démarrage",
+        "func": "// Au démarrage : la passerelle annonce la prise en ligne, éteinte par défaut\nreturn [[\n    { topic: 'maison1/emylo1/dispo', payload: 'online' },\n    { topic: 'maison1/emylo1/etat',  payload: 'OFF' },\n    { topic: 'maison1/emylo1/conso', payload: '0' }\n]];",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 220,
+        "wires": [
+            [
+                "mo0042aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "in0046aa0503",
+        "type": "inject",
+        "z": "tb0040aa0503",
+        "name": "Au démarrage",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "3",
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 210,
+        "y": 220,
+        "wires": [
+            [
+                "fn0045aa0503"
+            ]
+        ]
+    },
+    {
+        "id": "30c305706e422be7",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.37.0"
+        }
     }
 ]
