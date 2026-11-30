@@ -12,3 +12,5 @@ INSERT INTO objet (id_maison, identifiant, nom, type, puissance_w, priorite) VAL
   (1, 'shelly2',   'Lave-vaisselle',    'shelly',   1200, 3),
   (1, 'meross1',   'Recharge véhicule', 'meross',   2300, 4),
   (1, 'emylo1',    'Pompe de piscine',  'emylo',     800, 5);
+
+--à modifier les valeurs a moins de 900W
