@@ -20,7 +20,7 @@ SAE503/
 ├── .gitignore
 ├── .env.exemple            modèle du fichier .env (à copier en .env)
 ├── requirements.txt        bibliothèques Python
-├── docker-compose.yml      MariaDB, Mosquitto, Grafana, Node-RED
+├── docker-compose.yml      MariaDB, Mosquitto, Grafana, Node-RED, phpMyAdmin
 ├── bdd/
 │   ├── schema.sql          création des tables
 │   └── donnees_test.sql    maison et objets de test
@@ -46,6 +46,8 @@ SAE503/
 | Mosquitto | 1883 | Broker MQTT |
 | Grafana | 3000 | Supervision |
 | Node-RED | 1880 | Passerelle MQTT vers les prises cloud (Meross, eMylo) |
+| phpMyAdmin | 8080 | Interface web d'administration de la base MariaDB |
+
 
 ## Installation
 
