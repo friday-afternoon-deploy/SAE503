@@ -70,6 +70,26 @@ services:
     depends_on:
       - mariadb
 
+  gestion:
+    # Script de gestion (mission 1) : onduleur, base, decision, prises
+    build:
+      context: .
+      dockerfile: gestion/Dockerfile
+    container_name: sae503-gestion
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: mariadb
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "8883"
+      MQTT_CA: /app/ca.crt
+      TZ: Europe/Paris
+    volumes:
+      - ./infra/mosquitto/certs/ca.crt:/app/ca.crt:ro
+    depends_on:
+      - mariadb
+      - mosquitto
+
 volumes:
   mariadb-data:
   mosquitto-data:
