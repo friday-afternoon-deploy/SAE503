@@ -1,14 +1,15 @@
-# """Mission 1 - Boucle principale du script de gestion.
+"""Mission 1 - Boucle principale du script de gestion.
 
-#À chaque cycle :
-#  1. lecture de l'onduleur virtuel ;
-#  2. enregistrement de la production, de la consommation et du surplus en base ;
-#  3. décision : quelles prises allumer ou éteindre ;
-#  4. envoi des ordres aux prises et enregistrement de leur état et de leur consommation.
+À chaque cycle :
+  1. lecture de l'onduleur virtuel ;
+  2. enregistrement de la production, de la consommation et du surplus en base ;
+  3. consultation de la prévision météo OpenWeather (cache 30 min) pour ajuster la marge ;
+  4. décision : quelles prises allumer ou éteindre ;
+  5. envoi des ordres aux prises et enregistrement de leur état et de leur consommation.
 
-#Fonctionnement normal : un cycle toutes les 15 minutes, avec l'heure réelle.
-#Mode démo (MODE_DEMO=1) : rejoue les 24 heures de la journée, une heure toutes les 10 s.
-#"""
+Fonctionnement normal : un cycle toutes les 15 minutes, avec l'heure réelle.
+Mode démo (MODE_DEMO=1) : rejoue les 24 heures de la journée, une heure toutes les 10 s.
+"""
 
 import logging
 import os
@@ -24,8 +25,9 @@ RACINE = Path(__file__).resolve().parent.parent
 load_dotenv(RACINE / ".env")
 sys.path.insert(0, str(RACINE))
 
-import onduleur  # noqa: E402
 import decision  # noqa: E402
+import meteo  # noqa: E402
+import onduleur  # noqa: E402
 
 if os.getenv("PRISES_FACTICES", "1") == "1":
     import prises_factices as prises  # noqa: E402
@@ -34,9 +36,33 @@ else:
 
 PERIODE_S = 15 * 60
 PERIODE_DEMO_S = 10
+CACHE_METEO_S = 30 * 60
 MAISON = os.getenv("MAISON", "maison1")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
+_cache_meteo: dict | None = None
+_cache_meteo_ts: float = 0.0
+
+
+def obtenir_prevision_meteo() -> dict | None:
+    """Interroge OpenWeather au maximum toutes les 30 minutes."""
+    global _cache_meteo, _cache_meteo_ts
+    maintenant = time.time()
+    if _cache_meteo_ts == 0.0 or (maintenant - _cache_meteo_ts) >= CACHE_METEO_S:
+        _cache_meteo = meteo.lire_prevision()
+        _cache_meteo_ts = maintenant
+        if _cache_meteo is not None:
+            logging.info(
+                "Météo %s (%s) : %s, nuages=%d%%, temp=%.1f°C -> marge=%d W",
+                _cache_meteo["ville"],
+                _cache_meteo["date"],
+                _cache_meteo["description"],
+                _cache_meteo["nuages_pct"],
+                _cache_meteo["temp_c"],
+                meteo.marge_conseillee(_cache_meteo),
+            )
+    return _cache_meteo
 
 
 def connexion():
@@ -88,11 +114,15 @@ def cycle(bdd, heure: int):
     lecture = onduleur.lire(heure)
     if lecture is None:
         return
-    logging.info("Heure %02d h : %s", heure, lecture)
+
+    prevision = obtenir_prevision_meteo()
+    marge_w = meteo.marge_conseillee(prevision)
+
+    logging.info("Heure %02d h : %s (marge=%d W)", heure, lecture, marge_w)
     for type_mesure, valeur in lecture.items():
         enregistrer_mesure(bdd, onduleurs[0]["id_objet"], type_mesure, valeur)
 
-    for identifiant, action in decision.decider(lecture["surplus"], prises_pilotees):
+    for identifiant, action in decision.decider(lecture["surplus"], prises_pilotees, marge_w=marge_w):
         ok = prises.allumer(identifiant) if action == "allumer" else prises.eteindre(identifiant)
         if not ok:
             logging.warning("%s : action %s échouée", identifiant, action)
