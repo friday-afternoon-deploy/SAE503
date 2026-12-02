@@ -965,9 +965,183 @@
         "type": "comment",
         "z": "tb0040aa0503",
         "name": "Passerelle eMylo : maison1/emylo1/set -> prise -> etat, conso, dispo",
-        "info": "Le script de gestion (prises.py) envoie ON/OFF sur maison1/emylo1/set et lit maison1/emylo1/etat et /conso (retenus).\n\nÉTAPE SUIVANTE : quand la prise eMylo est appairée, remplacer le nœud « Simulation eMylo » par le nœud Tuya (node-red-contrib-tuya-smart-device) et adapter la conversion de sa réponse.",
+        "info": "Passerelle entre MQTT et la vraie prise eMylo (Tuya, protocole local, IP 192.168.50.132). L'ID et la clé locale sont stockés en credentials Node-RED : ils n'apparaissent pas dans l'export.",
         "x": 260,
         "y": 40,
+        "wires": []
+    },
+    {
+        "id": "em1set0000001",
+        "type": "mqtt in",
+        "z": "tb0040aa0503",
+        "d": true,
+        "name": "Ordres eMylo",
+        "topic": "maison1/emylo1/set",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "df37ed3c2a7d362f",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 120,
+        "wires": [
+            [
+                "em1cmd0000001"
+            ]
+        ]
+    },
+    {
+        "id": "em1cmd0000001",
+        "type": "function",
+        "z": "tb0040aa0503",
+        "d": true,
+        "name": "Ordre vers eMylo",
+        "func": "const o = String(msg.payload).trim().toUpperCase();\nif (o !== 'ON' && o !== 'OFF') { node.warn('Ordre inconnu : ' + msg.payload); return null; }\nmsg.payload = { dps: 1, set: o === 'ON' };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 120,
+        "wires": [
+            [
+                "em1tuya000001"
+            ]
+        ]
+    },
+    {
+        "id": "em1get0000001",
+        "type": "inject",
+        "z": "tb0040aa0503",
+        "d": true,
+        "name": "Relevé toutes les 30 s",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "30",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "10",
+        "topic": "",
+        "payload": "{\"operation\":\"GET\"}",
+        "payloadType": "json",
+        "x": 430,
+        "y": 200,
+        "wires": [
+            [
+                "em1tuya000001"
+            ]
+        ]
+    },
+    {
+        "id": "em1tuya000001",
+        "type": "tuya-smart-device",
+        "z": "tb0040aa0503",
+        "d": true,
+        "deviceName": "emylo1",
+        "disableAutoStart": false,
+        "deviceId": "",
+        "deviceKey": "",
+        "storeAsCreds": true,
+        "deviceIp": "192.168.50.189",
+        "retryTimeout": 1000,
+        "findTimeout": 10000,
+        "tuyaVersion": "3.3",
+        "eventMode": "event-both",
+        "logLevel": "log-level-info",
+        "x": 620,
+        "y": 160,
+        "wires": [
+            [
+                "em1data000001",
+                "em1dbg0000001"
+            ],
+            [
+                "em1dispo00001"
+            ]
+        ]
+    },
+    {
+        "id": "em1data000001",
+        "type": "function",
+        "z": "tb0040aa0503",
+        "d": true,
+        "name": "Réponse eMylo vers MQTT",
+        "func": "// dps 1 = relais (true/false) ; dps 19 = puissance en dixièmes de W (à vérifier dans le débogage)\nconst dps = (msg.payload && msg.payload.data && msg.payload.data.dps) || {};\nconst sorties = [];\nif (dps['1'] !== undefined) sorties.push({ topic: 'maison1/emylo1/etat', payload: dps['1'] ? 'ON' : 'OFF' });\nif (dps['19'] !== undefined) sorties.push({ topic: 'maison1/emylo1/conso', payload: String(Math.round(Number(dps['19']) / 10)) });\nnode.status({ text: JSON.stringify(dps).slice(0, 60) });\nreturn [sorties];",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 940,
+        "y": 120,
+        "wires": [
+            [
+                "em1out0000001"
+            ]
+        ]
+    },
+    {
+        "id": "em1dispo00001",
+        "type": "function",
+        "z": "tb0040aa0503",
+        "d": true,
+        "name": "Disponibilité eMylo",
+        "func": "const etat = msg.payload && msg.payload.state;\nnode.status({ text: String(etat) });\nreturn { topic: 'maison1/emylo1/dispo', payload: etat === 'CONNECTED' ? 'online' : 'offline' };",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 900,
+        "y": 220,
+        "wires": [
+            [
+                "em1out0000001"
+            ]
+        ]
+    },
+    {
+        "id": "em1out0000001",
+        "type": "mqtt out",
+        "z": "tb0040aa0503",
+        "d": true,
+        "name": "Publication eMylo (retain)",
+        "topic": "",
+        "qos": "1",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "df37ed3c2a7d362f",
+        "x": 1170,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "em1dbg0000001",
+        "type": "debug",
+        "z": "tb0040aa0503",
+        "d": true,
+        "name": "Données brutes eMylo",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 930,
+        "y": 60,
         "wires": []
     },
     {
@@ -985,7 +1159,7 @@
         "expiry": "",
         "broker": "df37ed3c2a7d362f",
         "x": 760,
-        "y": 140,
+        "y": 400,
         "wires": []
     },
     {
@@ -993,7 +1167,7 @@
         "type": "function",
         "z": "tb0040aa0503",
         "name": "Simulation eMylo",
-        "func": "// SIMULATION de la prise eMylo (pompe de piscine, 800 W).\n// À remplacer par le nœud Tuya quand la vraie prise sera appairée.\nconst ordre = String(msg.payload).trim().toUpperCase();\nif (ordre !== 'ON' && ordre !== 'OFF') {\n    node.warn(`Ordre inconnu ignoré : ${msg.payload}`);\n    return null;\n}\nconst allume = ordre === 'ON';\nnode.status({ fill: allume ? 'green' : 'grey', shape: 'dot', text: allume ? 'ON (800 W)' : 'OFF' });\nreturn [[\n    { topic: 'maison1/emylo1/etat',  payload: allume ? 'ON' : 'OFF' },\n    { topic: 'maison1/emylo1/conso', payload: allume ? '800' : '0' }\n]];",
+        "func": "// SIMULATION de la prise eMylo (pompe de piscine, 200 W).\n// Utilisée tant que la vraie eMylo n'est pas joignable en local (flux Tuya désactivé au-dessus).\nconst ordre = String(msg.payload).trim().toUpperCase();\nif (ordre !== 'ON' && ordre !== 'OFF') {\n    node.warn(`Ordre inconnu ignoré : ${msg.payload}`);\n    return null;\n}\nconst allume = ordre === 'ON';\nnode.status({ fill: allume ? 'green' : 'grey', shape: 'dot', text: allume ? 'ON (200 W)' : 'OFF' });\nreturn [[\n    { topic: 'maison1/emylo1/etat',  payload: allume ? 'ON' : 'OFF' },\n    { topic: 'maison1/emylo1/conso', payload: allume ? '200' : '0' }\n]];",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -1001,7 +1175,7 @@
         "finalize": "",
         "libs": [],
         "x": 470,
-        "y": 140,
+        "y": 400,
         "wires": [
             [
                 "mo0042aa0503"
@@ -1012,7 +1186,7 @@
         "id": "mi0044aa0503",
         "type": "mqtt in",
         "z": "tb0040aa0503",
-        "name": "Ordres eMylo",
+        "name": "Ordres eMylo (simulation)",
         "topic": "maison1/emylo1/set",
         "qos": "1",
         "datatype": "utf8",
@@ -1022,7 +1196,7 @@
         "rh": 0,
         "inputs": 0,
         "x": 190,
-        "y": 140,
+        "y": 400,
         "wires": [
             [
                 "fn0043aa0503"
@@ -1042,7 +1216,7 @@
         "finalize": "",
         "libs": [],
         "x": 470,
-        "y": 220,
+        "y": 480,
         "wires": [
             [
                 "mo0042aa0503"
@@ -1071,7 +1245,7 @@
         "payload": "",
         "payloadType": "date",
         "x": 210,
-        "y": 220,
+        "y": 480,
         "wires": [
             [
                 "fn0045aa0503"
@@ -1079,11 +1253,12 @@
         ]
     },
     {
-        "id": "feaf9ebfe26acd39",
+        "id": "4bb9901c07c6d119",
         "type": "global-config",
         "env": [],
         "modules": {
-            "@flowfuse/node-red-dashboard": "1.37.0"
+            "@flowfuse/node-red-dashboard": "1.37.0",
+            "node-red-contrib-tuya-smart-device": "5.4.0"
         }
     }
 ]
