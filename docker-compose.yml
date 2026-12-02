@@ -51,6 +51,10 @@ services:
     environment:
       TZ: Europe/Paris
       NTFY_TOPIC: ${NTFY_TOPIC}
+      TUYA_ACCESS_ID: ${TUYA_ACCESS_ID}
+      TUYA_ACCESS_SECRET: ${TUYA_ACCESS_SECRET}
+      TUYA_DEVICE_ID: ${TUYA_DEVICE_ID}
+      TUYA_API: ${TUYA_API}
     ports:
       - "1880:1880"
     volumes:
