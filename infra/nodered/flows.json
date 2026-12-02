@@ -631,7 +631,8 @@
         "y": 320,
         "wires": [
             [
-                "db0025aa0503"
+                "db0025aa0503",
+                "fn0036aa0503"
             ]
         ]
     },
@@ -806,7 +807,7 @@
         "id": "co0032aa0503",
         "type": "comment",
         "z": "tb0015aa0503",
-        "name": "Relevé de la Shelly toutes les 30 s, publié en MQTT pour la supervision",
+        "name": "Relevé de la Shelly toutes les 30 s et juste après chaque commande, publié en MQTT pour la supervision",
         "info": "",
         "x": 200,
         "y": 440,
@@ -965,7 +966,7 @@
         "type": "comment",
         "z": "tb0040aa0503",
         "name": "Passerelle eMylo : maison1/emylo1/set -> prise -> etat, conso, dispo",
-        "info": "Passerelle entre MQTT et la vraie eMylo (compteur Tuya zndb, protocole local 3.3, IP 192.168.50.132 → 192.168.50.189). dps 16 = relais, dps 6 = tension/courant/puissance (base64), dps 1 = énergie totale (0,01 kWh). L'ID et la clé locale sont stockés en credentials : ils n'apparaissent pas dans l'export. Le simulateur, en dessous, est désactivé.\n\nCommande ON/OFF : l'eMylo ignore les ordres en local, ils passent donc par l'API cloud Tuya (nœud « Commande cloud Tuya »). Identifiants dans le .env du Pi : TUYA_ACCESS_ID, TUYA_ACCESS_SECRET, TUYA_DEVICE_ID, TUYA_API.",
+        "info": "Passerelle entre MQTT et la vraie eMylo (compteur Tuya zndb, 192.168.50.189).\n\nCommande et lecture par l'API cloud Tuya (projet eMylo-freeSun) : l'appareil ignore les ordres locaux et sa lecture locale se fige parfois. Le nœud « eMylo par le cloud Tuya » envoie switch=true/false et lit l'état toutes les 60 s (switch, phase_a.power), puis publie maison1/emylo1/etat et conso (retenus).\n\nLe nœud Tuya local (protocole 3.3) sert à la disponibilité (dispo online/offline) et à l'affichage de la mesure locale.\n\nIdentifiants dans le .env du Pi : TUYA_ACCESS_ID, TUYA_ACCESS_SECRET, TUYA_DEVICE_ID, TUYA_API ; ID et clé locale stockés en credentials Node-RED. Rien de secret dans l'export. Garder l'appli Smart Life fermée pendant la démo (une seule connexion locale à la fois).",
         "x": 260,
         "y": 40,
         "wires": []
@@ -1067,8 +1068,8 @@
         "id": "em1data000001",
         "type": "function",
         "z": "tb0040aa0503",
-        "name": "Réponse eMylo vers MQTT",
-        "func": "// eMylo (compteur Tuya zndb) :\n//  dps 16 = relais (true/false)\n//  dps 6  = phase A en base64 : tension (2 octets, 0,1 V), courant (3 octets, mA), puissance (3 octets, W)\nconst dps = (msg.payload && msg.payload.data && msg.payload.data.dps) || {};\nconst sorties = [];\nif (dps['16'] !== undefined) sorties.push({ topic: 'maison1/emylo1/etat', payload: dps['16'] ? 'ON' : 'OFF' });\nif (dps['6'] !== undefined) {\n    const b = Buffer.from(String(dps['6']), 'base64');\n    if (b.length >= 8) {\n        const tension = ((b[0] << 8) | b[1]) / 10;\n        const courant = ((b[2] << 16) | (b[3] << 8) | b[4]) / 1000;\n        const puissance = (b[5] << 16) | (b[6] << 8) | b[7];\n        sorties.push({ topic: 'maison1/emylo1/conso', payload: String(puissance) });\n        node.status({ text: tension + ' V, ' + courant + ' A, ' + puissance + ' W' });\n    }\n}\nreturn [sorties];",
+        "name": "Lecture locale (affichage)",
+        "func": "// Lecture locale de l'eMylo (dps 6 : tension, courant, puissance), affichée sous le nœud.\n// Rien n'est publié ici : la lecture locale se fige parfois, l'état et la\n// consommation publiés sur MQTT viennent du cloud (nœud « eMylo par le cloud Tuya »).\nconst dps = (msg.payload && msg.payload.data && msg.payload.data.dps) || {};\nif (dps['6'] !== undefined) {\n    const b = Buffer.from(String(dps['6']), 'base64');\n    if (b.length >= 8) {\n        const tension = ((b[0] << 8) | b[1]) / 10;\n        const courant = ((b[2] << 16) | (b[3] << 8) | b[4]) / 1000;\n        const puissance = (b[5] << 16) | (b[6] << 8) | b[7];\n        node.status({ text: 'local : ' + tension + ' V, ' + courant + ' A, ' + puissance + ' W' });\n    }\n}\nreturn null;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -1253,9 +1254,9 @@
         "id": "em1cloud00001",
         "type": "function",
         "z": "tb0040aa0503",
-        "name": "Commande cloud Tuya",
-        "func": "// Commande du relais de l'eMylo par le cloud Tuya.\n// L'eMylo ignore les ordres en local (protocole 3.3) : la lecture reste locale,\n// la commande passe par l'API cloud Tuya (projet eMylo-freeSun).\n// Identifiants dans le .env du Pi (jamais dans le dépôt) :\n//   TUYA_ACCESS_ID, TUYA_ACCESS_SECRET, TUYA_DEVICE_ID, TUYA_API\nconst id = env.get('TUYA_ACCESS_ID');\nconst secret = env.get('TUYA_ACCESS_SECRET');\nconst dev = env.get('TUYA_DEVICE_ID');\nconst base = env.get('TUYA_API') || 'https://openapi.tuyaeu.com';\nif (!id || !secret || !dev) {\n    node.status({ fill: 'red', shape: 'ring', text: 'identifiants Tuya absents du .env' });\n    node.warn('TUYA_ACCESS_ID, TUYA_ACCESS_SECRET ou TUYA_DEVICE_ID non défini');\n    return null;\n}\nconst sha = s => crypto.createHash('sha256').update(s).digest('hex');\nfunction requete(methode, chemin, corps, jeton) {\n    const t = Date.now().toString();\n    const texte = methode + '\\n' + sha(corps) + '\\n\\n' + chemin;\n    const sign = crypto.createHmac('sha256', secret)\n        .update(id + (jeton || '') + t + texte).digest('hex').toUpperCase();\n    const h = { client_id: id, sign: sign, t: t, sign_method: 'HMAC-SHA256', 'Content-Type': 'application/json' };\n    if (jeton) h.access_token = jeton;\n    return { method: methode, url: base + chemin, headers: h, payload: corps };\n}\nfunction commande(m) {\n    const corps = JSON.stringify({ commands: [{ code: 'switch', value: m.ordre }] });\n    return Object.assign(m, requete('POST', '/v1.0/iot-03/devices/' + dev + '/commands', corps, flow.get('tuyaJeton')), { etape: 'commande' });\n}\nconst heure = new Date().toLocaleTimeString('fr-FR');\n\n// 1. Réponse à la demande de jeton\nif (msg.etape === 'jeton') {\n    const r = msg.payload || {};\n    if (!r.success) {\n        node.status({ fill: 'red', shape: 'dot', text: 'jeton refusé : ' + (r.msg || r.code) });\n        node.warn('Tuya cloud, jeton refusé : ' + JSON.stringify(r));\n        return null;\n    }\n    flow.set('tuyaJeton', r.result.access_token);\n    flow.set('tuyaExpire', Date.now() + (r.result.expire_time - 60) * 1000);\n    return [commande(msg), null];\n}\n// 2. Réponse à la commande\nif (msg.etape === 'commande') {\n    const r = msg.payload || {};\n    if (r.success) {\n        node.status({ fill: 'green', shape: 'dot', text: (msg.ordre ? 'ON' : 'OFF') + ' envoyé à ' + heure });\n        // relecture locale de l'état et de la puissance après le changement\n        setTimeout(() => node.send([null, { payload: { operation: 'REFRESH', requestedDPS: [16, 6] } }]), 2000);\n    } else {\n        if (r.code === 1010 || r.code === 1011) flow.set('tuyaJeton', null);\n        node.status({ fill: 'red', shape: 'dot', text: 'refus : ' + (r.msg || r.code) });\n        node.warn('Tuya cloud, commande refusée : ' + JSON.stringify(r));\n    }\n    return null;\n}\n// 3. Nouvel ordre (venant de « Ordre vers eMylo »)\nconst ordre = msg.payload && msg.payload.set;\nif (typeof ordre !== 'boolean') return null;\nconst m = { ordre: ordre };\nnode.status({ fill: 'yellow', shape: 'ring', text: 'envoi ' + (ordre ? 'ON' : 'OFF') + '…' });\nif (flow.get('tuyaJeton') && Date.now() < (flow.get('tuyaExpire') || 0)) return [commande(m), null];\nreturn [Object.assign(m, requete('GET', '/v1.0/token?grant_type=1', '', null), { etape: 'jeton' }), null];",
-        "outputs": 2,
+        "name": "eMylo par le cloud Tuya",
+        "func": "// eMylo par le cloud Tuya (projet eMylo-freeSun).\n// L'eMylo ignore les ordres locaux et sa lecture locale se fige parfois :\n// la commande ET la lecture de l'état passent donc par l'API cloud Tuya.\n// Identifiants dans le .env du Pi (jamais dans le dépôt) :\n//   TUYA_ACCESS_ID, TUYA_ACCESS_SECRET, TUYA_DEVICE_ID, TUYA_API\n// Sorties : 1 = requête HTTP vers le cloud, 2 = nœud Tuya local, 3 = MQTT (etat, conso)\nconst id = env.get('TUYA_ACCESS_ID');\nconst secret = env.get('TUYA_ACCESS_SECRET');\nconst dev = env.get('TUYA_DEVICE_ID');\nconst base = env.get('TUYA_API') || 'https://openapi.tuyaeu.com';\nif (!id || !secret || !dev) {\n    node.status({ fill: 'red', shape: 'ring', text: 'identifiants Tuya absents du .env' });\n    return null;\n}\nconst sha = s => crypto.createHash('sha256').update(s).digest('hex');\nfunction requete(methode, chemin, corps, jeton) {\n    const t = Date.now().toString();\n    const texte = methode + '\\n' + sha(corps) + '\\n\\n' + chemin;\n    const sign = crypto.createHmac('sha256', secret)\n        .update(id + (jeton || '') + t + texte).digest('hex').toUpperCase();\n    const h = { client_id: id, sign: sign, t: t, sign_method: 'HMAC-SHA256', 'Content-Type': 'application/json' };\n    if (jeton) h.access_token = jeton;\n    return { method: methode, url: base + chemin, headers: h, payload: corps };\n}\n// Prépare la requête de l'action demandée (commande ou lecture)\nfunction action(m) {\n    const jeton = flow.get('tuyaJeton');\n    if (m.action === 'commande') {\n        const corps = JSON.stringify({ commands: [{ code: 'switch', value: m.ordre }] });\n        return Object.assign(m, requete('POST', '/v1.0/iot-03/devices/' + dev + '/commands', corps, jeton), { etape: 'commande' });\n    }\n    return Object.assign(m, requete('GET', '/v1.0/iot-03/devices/' + dev + '/status', '', jeton), { etape: 'lecture' });\n}\nfunction avecJeton(m) {\n    if (flow.get('tuyaJeton') && Date.now() < (flow.get('tuyaExpire') || 0)) return action(m);\n    return Object.assign(m, requete('GET', '/v1.0/token?grant_type=1', '', null), { etape: 'jeton' });\n}\nfunction publier(etat, puissance) {\n    const s = [];\n    if (etat !== undefined) s.push({ topic: 'maison1/emylo1/etat', payload: etat ? 'ON' : 'OFF' });\n    if (puissance !== undefined) s.push({ topic: 'maison1/emylo1/conso', payload: String(puissance) });\n    return s;\n}\nconst heure = new Date().toLocaleTimeString('fr-FR');\nconst r = msg.payload || {};\n\nif (msg.etape === 'jeton') {\n    if (!r.success) {\n        node.status({ fill: 'red', shape: 'dot', text: 'jeton refusé : ' + (r.msg || r.code) });\n        node.warn('Tuya cloud, jeton refusé : ' + JSON.stringify(r));\n        return null;\n    }\n    flow.set('tuyaJeton', r.result.access_token);\n    flow.set('tuyaExpire', Date.now() + (r.result.expire_time - 60) * 1000);\n    return [action(msg), null, null];\n}\nif (msg.etape === 'commande' || msg.etape === 'lecture') {\n    if (!r.success) {\n        if (r.code === 1010 || r.code === 1011) flow.set('tuyaJeton', null);\n        node.status({ fill: 'red', shape: 'dot', text: msg.etape + ' refusée : ' + (r.msg || r.code) });\n        node.warn('Tuya cloud, ' + msg.etape + ' refusée : ' + JSON.stringify(r));\n        return null;\n    }\n    if (msg.etape === 'commande') {\n        node.status({ fill: 'green', shape: 'dot', text: (msg.ordre ? 'ON' : 'OFF') + ' envoyé à ' + heure });\n        // l'état est publié tout de suite, puis relu dans le cloud 3 s plus tard (consommation)\n        setTimeout(() => node.send([avecJeton({ action: 'lecture' }), null, null]), 3000);\n        return [null, null, publier(msg.ordre)];\n    }\n    // lecture : liste de { code, value }\n    const v = {}; (r.result || []).forEach(x => v[x.code] = x.value);\n    let puissance;\n    // phase_a (cloud) = texte JSON : { electricCurrent (A), power (W), voltage (V) }\n    try { puissance = Math.round(JSON.parse(v.phase_a).power); } catch (e) { }\n    node.status({ fill: 'green', shape: 'ring', text: 'lu à ' + heure + ' : ' + (v.switch ? 'ON' : 'OFF') + (puissance !== undefined ? ', ' + puissance + ' W' : '') });\n    return [null, null, publier(v.switch, puissance)];\n}\n// Déclencheurs : relevé périodique, ou ordre venant de « Ordre vers eMylo »\nif (msg.lire) return [avecJeton({ action: 'lecture' }), null, null];\nconst ordre = msg.payload && msg.payload.set;\nif (typeof ordre !== 'boolean') return null;\nnode.status({ fill: 'yellow', shape: 'ring', text: 'envoi ' + (ordre ? 'ON' : 'OFF') + '…' });\nreturn [avecJeton({ action: 'commande', ordre: ordre }), null, null];",
+        "outputs": 3,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
@@ -1272,7 +1273,10 @@
             [
                 "em1http000001"
             ],
-            []
+            [],
+            [
+                "em1out0000001"
+            ]
         ]
     },
     {
@@ -1293,6 +1297,31 @@
         "headers": [],
         "x": 620,
         "y": 180,
+        "wires": [
+            [
+                "em1cloud00001"
+            ]
+        ]
+    },
+    {
+        "id": "em1lire000001",
+        "type": "inject",
+        "z": "tb0040aa0503",
+        "name": "Lecture cloud (60 s)",
+        "props": [
+            {
+                "p": "lire",
+                "v": "true",
+                "vt": "bool"
+            }
+        ],
+        "repeat": "60",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "15",
+        "topic": "",
+        "x": 450,
+        "y": 120,
         "wires": [
             [
                 "em1cloud00001"
