@@ -377,7 +377,8 @@
             ],
             [
                 "nt0011aa0503",
-                "db0012aa0503"
+                "db0012aa0503",
+                "us1fn000000001"
             ]
         ]
     },
@@ -400,6 +401,48 @@
             [
                 "fn0013aa0503"
             ]
+        ]
+    },
+    {
+        "id": "us1fn000000001",
+        "type": "function",
+        "z": "tb0008aa0503",
+        "name": "Préparer la notification",
+        "func": "// US1 : envoi de l'alerte sur le téléphone par ntfy\n// Le sujet (secret) est lu dans la variable NTFY_TOPIC du fichier .env, jamais dans le dépôt\nconst sujet = env.get(\"NTFY_TOPIC\");\nif (!sujet) { node.warn(\"NTFY_TOPIC non défini : notification non envoyée\"); return null; }\nmsg.url = \"https://ntfy.sh/\" + sujet;\nmsg.method = \"POST\";\nmsg.headers = { \"Title\": \"freeSun - alerte\", \"Priority\": \"high\", \"Tags\": \"warning\" };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 720,
+        "y": 300,
+        "wires": [
+            [
+                "us1http0000001"
+            ]
+        ]
+    },
+    {
+        "id": "us1http0000001",
+        "type": "http request",
+        "z": "tb0008aa0503",
+        "name": "Notification ntfy",
+        "method": "use",
+        "ret": "txt",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 930,
+        "y": 300,
+        "wires": [
+            []
         ]
     },
     {
@@ -1036,7 +1079,7 @@
         ]
     },
     {
-        "id": "30c305706e422be7",
+        "id": "feaf9ebfe26acd39",
         "type": "global-config",
         "env": [],
         "modules": {
