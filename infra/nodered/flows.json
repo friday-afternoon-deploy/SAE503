@@ -965,7 +965,7 @@
         "type": "comment",
         "z": "tb0040aa0503",
         "name": "Passerelle eMylo : maison1/emylo1/set -> prise -> etat, conso, dispo",
-        "info": "Passerelle entre MQTT et la vraie eMylo (compteur Tuya zndb, protocole local 3.3, IP 192.168.50.132 → 192.168.50.189). dps 16 = relais, dps 6 = tension/courant/puissance (base64), dps 1 = énergie totale (0,01 kWh). L'ID et la clé locale sont stockés en credentials : ils n'apparaissent pas dans l'export. Le simulateur, en dessous, est désactivé.",
+        "info": "Passerelle entre MQTT et la vraie eMylo (compteur Tuya zndb, protocole local 3.3, IP 192.168.50.132 → 192.168.50.189). dps 16 = relais, dps 6 = tension/courant/puissance (base64), dps 1 = énergie totale (0,01 kWh). L'ID et la clé locale sont stockés en credentials : ils n'apparaissent pas dans l'export. Le simulateur, en dessous, est désactivé.\n\nCommande ON/OFF : l'eMylo ignore les ordres en local, ils passent donc par l'API cloud Tuya (nœud « Commande cloud Tuya »). Identifiants dans le .env du Pi : TUYA_ACCESS_ID, TUYA_ACCESS_SECRET, TUYA_DEVICE_ID, TUYA_API.",
         "x": 260,
         "y": 40,
         "wires": []
@@ -996,7 +996,7 @@
         "type": "function",
         "z": "tb0040aa0503",
         "name": "Ordre vers eMylo",
-        "func": "// eMylo (compteur Tuya zndb) : le relais est le dps 16\nconst o = String(msg.payload).trim().toUpperCase();\nif (o !== 'ON' && o !== 'OFF') { node.warn('Ordre inconnu : ' + msg.payload); return null; }\nmsg.payload = { dps: 16, set: o === 'ON' };\nreturn msg;",
+        "func": "// eMylo (compteur Tuya zndb) : le relais est le dps 16\nconst o = String(msg.payload).trim().toUpperCase();\nif (o !== 'ON' && o !== 'OFF') { node.warn('Ordre inconnu : ' + msg.payload); return null; }\nnode.status({ text: 'ordre ' + o + ' à ' + new Date().toLocaleTimeString('fr-FR') });\nmsg.payload = { dps: 16, set: o === 'ON' };\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -1007,7 +1007,7 @@
         "y": 120,
         "wires": [
             [
-                "em1tuya000001"
+                "em1cloud00001"
             ]
         ]
     },
@@ -1015,7 +1015,7 @@
         "id": "em1get0000001",
         "type": "inject",
         "z": "tb0040aa0503",
-        "name": "Relevé de la puissance (30 s)",
+        "name": "Relevé état + puissance (30 s)",
         "props": [
             {
                 "p": "payload"
@@ -1026,7 +1026,7 @@
         "once": true,
         "onceDelay": "10",
         "topic": "",
-        "payload": "{\"operation\":\"REFRESH\",\"requestedDPS\":[6]}",
+        "payload": "{\"operation\":\"REFRESH\",\"requestedDPS\":[6,16]}",
         "payloadType": "json",
         "x": 430,
         "y": 200,
@@ -1250,26 +1250,53 @@
         ]
     },
     {
-        "id": "em1get0000002",
-        "type": "inject",
+        "id": "em1cloud00001",
+        "type": "function",
         "z": "tb0040aa0503",
-        "name": "Relevé de l'état (60 s)",
-        "props": [
+        "name": "Commande cloud Tuya",
+        "func": "// Commande du relais de l'eMylo par le cloud Tuya.\n// L'eMylo ignore les ordres en local (protocole 3.3) : la lecture reste locale,\n// la commande passe par l'API cloud Tuya (projet eMylo-freeSun).\n// Identifiants dans le .env du Pi (jamais dans le dépôt) :\n//   TUYA_ACCESS_ID, TUYA_ACCESS_SECRET, TUYA_DEVICE_ID, TUYA_API\nconst id = env.get('TUYA_ACCESS_ID');\nconst secret = env.get('TUYA_ACCESS_SECRET');\nconst dev = env.get('TUYA_DEVICE_ID');\nconst base = env.get('TUYA_API') || 'https://openapi.tuyaeu.com';\nif (!id || !secret || !dev) {\n    node.status({ fill: 'red', shape: 'ring', text: 'identifiants Tuya absents du .env' });\n    node.warn('TUYA_ACCESS_ID, TUYA_ACCESS_SECRET ou TUYA_DEVICE_ID non défini');\n    return null;\n}\nconst sha = s => crypto.createHash('sha256').update(s).digest('hex');\nfunction requete(methode, chemin, corps, jeton) {\n    const t = Date.now().toString();\n    const texte = methode + '\\n' + sha(corps) + '\\n\\n' + chemin;\n    const sign = crypto.createHmac('sha256', secret)\n        .update(id + (jeton || '') + t + texte).digest('hex').toUpperCase();\n    const h = { client_id: id, sign: sign, t: t, sign_method: 'HMAC-SHA256', 'Content-Type': 'application/json' };\n    if (jeton) h.access_token = jeton;\n    return { method: methode, url: base + chemin, headers: h, payload: corps };\n}\nfunction commande(m) {\n    const corps = JSON.stringify({ commands: [{ code: 'switch', value: m.ordre }] });\n    return Object.assign(m, requete('POST', '/v1.0/iot-03/devices/' + dev + '/commands', corps, flow.get('tuyaJeton')), { etape: 'commande' });\n}\nconst heure = new Date().toLocaleTimeString('fr-FR');\n\n// 1. Réponse à la demande de jeton\nif (msg.etape === 'jeton') {\n    const r = msg.payload || {};\n    if (!r.success) {\n        node.status({ fill: 'red', shape: 'dot', text: 'jeton refusé : ' + (r.msg || r.code) });\n        node.warn('Tuya cloud, jeton refusé : ' + JSON.stringify(r));\n        return null;\n    }\n    flow.set('tuyaJeton', r.result.access_token);\n    flow.set('tuyaExpire', Date.now() + (r.result.expire_time - 60) * 1000);\n    return [commande(msg), null];\n}\n// 2. Réponse à la commande\nif (msg.etape === 'commande') {\n    const r = msg.payload || {};\n    if (r.success) {\n        node.status({ fill: 'green', shape: 'dot', text: (msg.ordre ? 'ON' : 'OFF') + ' envoyé à ' + heure });\n        // relecture locale de l'état et de la puissance après le changement\n        setTimeout(() => node.send([null, { payload: { operation: 'REFRESH', requestedDPS: [16, 6] } }]), 2000);\n    } else {\n        if (r.code === 1010 || r.code === 1011) flow.set('tuyaJeton', null);\n        node.status({ fill: 'red', shape: 'dot', text: 'refus : ' + (r.msg || r.code) });\n        node.warn('Tuya cloud, commande refusée : ' + JSON.stringify(r));\n    }\n    return null;\n}\n// 3. Nouvel ordre (venant de « Ordre vers eMylo »)\nconst ordre = msg.payload && msg.payload.set;\nif (typeof ordre !== 'boolean') return null;\nconst m = { ordre: ordre };\nnode.status({ fill: 'yellow', shape: 'ring', text: 'envoi ' + (ordre ? 'ON' : 'OFF') + '…' });\nif (flow.get('tuyaJeton') && Date.now() < (flow.get('tuyaExpire') || 0)) return [commande(m), null];\nreturn [Object.assign(m, requete('GET', '/v1.0/token?grant_type=1', '', null), { etape: 'jeton' }), null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [
             {
-                "p": "payload"
+                "var": "crypto",
+                "module": "crypto"
             }
         ],
-        "repeat": "60",
-        "crontab": "",
-        "once": true,
-        "onceDelay": "8",
-        "topic": "",
-        "payload": "{\"operation\":\"GET\"}",
-        "payloadType": "json",
-        "x": 380,
-        "y": 250,
+        "x": 620,
+        "y": 120,
         "wires": [
+            [
+                "em1http000001"
+            ],
             []
+        ]
+    },
+    {
+        "id": "em1http000001",
+        "type": "http request",
+        "z": "tb0040aa0503",
+        "name": "API cloud Tuya",
+        "method": "use",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 620,
+        "y": 180,
+        "wires": [
+            [
+                "em1cloud00001"
+            ]
         ]
     }
 ]
